@@ -11,91 +11,77 @@ const PORT = process.env.PORT || 10000;
 app.use(cors());
 app.use(express.json());
 
-/* ✅ HEALTH CHECK */
+// ✅ HEALTH CHECK
 app.get("/", (req, res) => {
   res.send("🚀 NeuroMeet AI Backend is running");
 });
 
-/* 🔥 CHAT API */
+// ✅ CHAT API
 app.post("/api/chat", async (req, res) => {
   const { message } = req.body;
 
-  console.log("[Server] Message:", message);
-
-  if (!message?.trim()) {
-    return res.status(400).json({ error: "Message is required." });
+  if (!message || !message.trim()) {
+    return res.status(400).json({ error: "Message is required" });
   }
 
   if (!process.env.OPENROUTER_API_KEY) {
-    console.error("[Server] Missing API key");
-    return res.status(500).json({ error: "API key not configured." });
+    console.error("❌ Missing API key");
+    return res.status(500).json({ error: "API key not configured" });
   }
 
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-
     const response = await fetch(
       "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",
-        signal: controller.signal,
         headers: {
-          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+          "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "openai/gpt-3.5-turbo",
+          // ✅ FIXED MODEL (VERY IMPORTANT)
+          model: "openai/gpt-4o-mini",
+
           messages: [
             {
               role: "system",
               content:
-                "You are NeuroMeet AI, a smart meeting assistant. Give short and helpful answers.",
+                "You are NeuroMeet AI, a smart assistant. Give short, helpful answers.",
             },
             {
               role: "user",
               content: message,
             },
           ],
-          max_tokens: 200,
         }),
       }
     );
 
-    clearTimeout(timeout);
-
-    console.log("[Server] Status:", response.status);
-
+    // ❗ Handle API errors properly
     if (!response.ok) {
       const errText = await response.text();
-      console.error("[Server] API Error:", errText);
-      return res.status(502).json({
-        error: "OpenRouter API failed",
-        detail: errText,
+      console.error("❌ OpenRouter Error:", errText);
+      return res.status(500).json({
+        reply: "⚠️ AI service error. Try again later.",
       });
     }
 
     const data = await response.json();
 
     const reply =
-      data?.choices?.[0]?.message?.content?.trim() ||
-      "⚠️ No response from AI.";
-
-    console.log("[Server] Reply:", reply);
+      data?.choices?.[0]?.message?.content || "⚠️ No response from AI";
 
     res.json({ reply });
-  } catch (err) {
-    if (err.name === "AbortError") {
-      console.error("[Server] Timeout error");
-      return res.status(504).json({ error: "Request timed out." });
-    }
 
-    console.error("[Server] Crash:", err.message);
-    res.status(500).json({ error: "Server crashed." });
+  } catch (error) {
+    console.error("❌ Server crash:", error.message);
+    res.status(500).json({
+      reply: "❌ Server error. Check backend.",
+    });
   }
 });
 
-/* ✅ START SERVER */
+// ✅ START SERVER
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
