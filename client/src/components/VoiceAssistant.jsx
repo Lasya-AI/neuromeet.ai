@@ -79,7 +79,7 @@ export default function VoiceAssistant({ username, onLogout }) {
     setLoading(true);
 
     try {
-      const res = await fetch("http://localhost:5000/api/chat", {
+      const res = await fetch(https://neuromeet-ai-iegn.onrender.com/, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
