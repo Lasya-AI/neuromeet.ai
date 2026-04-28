@@ -1,22 +1,22 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import fetch from "node-fetch"; // ✅ FIX 1
+import fetch from "node-fetch";
 
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 10000;
 
 app.use(cors());
 app.use(express.json());
 
-/* ✅ HEALTH CHECK (important for deployment) */
+/* ✅ HEALTH CHECK */
 app.get("/", (req, res) => {
   res.send("🚀 NeuroMeet AI Backend is running");
 });
 
-/* 🔥 MAIN CHAT API */
+/* 🔥 CHAT API */
 app.post("/api/chat", async (req, res) => {
   const { message } = req.body;
 
@@ -27,12 +27,11 @@ app.post("/api/chat", async (req, res) => {
   }
 
   if (!process.env.OPENROUTER_API_KEY) {
-    console.error("[Server] Missing API Key");
+    console.error("[Server] Missing API key");
     return res.status(500).json({ error: "API key not configured." });
   }
 
   try {
-    /* ⏱️ TIMEOUT CONTROL */
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
 
@@ -44,8 +43,6 @@ app.post("/api/chat", async (req, res) => {
         headers: {
           Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
           "Content-Type": "application/json",
-          "HTTP-Referer": "http://localhost:5173",
-          "X-Title": "NeuroMeet AI",
         },
         body: JSON.stringify({
           model: "openai/gpt-3.5-turbo",
@@ -53,9 +50,12 @@ app.post("/api/chat", async (req, res) => {
             {
               role: "system",
               content:
-                "You are NeuroMeet AI, a smart meeting assistant. Give short, helpful, professional responses.",
+                "You are NeuroMeet AI, a smart meeting assistant. Give short and helpful answers.",
             },
-            { role: "user", content: message },
+            {
+              role: "user",
+              content: message,
+            },
           ],
           max_tokens: 200,
         }),
@@ -84,7 +84,6 @@ app.post("/api/chat", async (req, res) => {
     console.log("[Server] Reply:", reply);
 
     res.json({ reply });
-
   } catch (err) {
     if (err.name === "AbortError") {
       console.error("[Server] Timeout error");
@@ -96,6 +95,7 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-app.listen(PORT, () =>
-  console.log(`🚀 Server running on http://localhost:${PORT}`)
-);
+/* ✅ START SERVER */
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});
